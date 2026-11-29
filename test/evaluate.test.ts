@@ -223,6 +223,46 @@ t.test('Basic parsing', async (t) => {
     const value = await evaluate(tree, {dataset})
     const data = await value.get()
     t.same(data, [{_id: 'drafts.agot'}])
+
+    t.test('matches whole segments only', async (t) => {
+      const dataset = [
+        {_id: 'drafts.agot', _type: 'book'},
+        {_id: 'draftsnote.x', _type: 'book'},
+        {_id: 'drafts', _type: 'book'},
+      ]
+
+      const tree = parse(`*[_id in path("drafts.**")]{_id}`)
+      const value = await evaluate(tree, {dataset})
+      t.same(await value.get(), [{_id: 'drafts.agot'}])
+    })
+
+    for (const [subject, pattern, expected] of [
+      ['a.b', 'a.*', true],
+      ['a.b.c', 'a.*', false],
+      ['a', 'a.*', false],
+      ['a.b.c', 'a.*.c', true],
+      ['a.b.d', 'a.*.c', false],
+      ['a.b.b.c', 'a.*.c', false],
+      ['axb', 'a.b', false],
+      ['a.b', '*', false],
+      ['a.b.c', 'a.**', true],
+      ['a', 'a.**', false],
+      ['a.é', 'a.*', false],
+      ['a.é', 'a.**', false],
+      ['a.é', 'a.é', false],
+      ['a..b', 'a.**', false],
+      ['page-1.item_2', 'page-1.*', true],
+      ['pagex1.item_2', 'page-1.*', false],
+      ['a+b', 'a+b', false],
+      ['aab', 'a+b', false],
+      ['a(b)', 'a(b)', false],
+    ] as const) {
+      t.test(`"${subject}" in path("${pattern}")`, async (t) => {
+        const tree = parse(`$subject in path($pattern)`)
+        const value = await evaluate(tree, {params: {subject, pattern}})
+        t.same(await value.get(), expected)
+      })
+    }
   })
 
   t.test('Delta-GROQ', async (t) => {
