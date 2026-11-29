@@ -81,6 +81,18 @@ t.test('Basic parsing', async (t) => {
     ])
   })
 
+  t.test('String ordering compares Unicode code points', async (t) => {
+    const supplementary = '\u{1f600}'
+    const fullwidth = '\uff3a'
+    const params = {a: supplementary, b: fullwidth}
+    const comparisons = parse('[$a > $b, $a < $b, $b <= $a, $b >= $a]')
+    t.same(toJS(evaluateSync(comparisons, {params})), [true, false, true, false])
+
+    const tree = parse('$items | order(@)')
+    const value = await evaluate(tree, {params: {items: [supplementary, fullwidth, 'A']}})
+    t.same(await value.get(), ['A', fullwidth, supplementary])
+  })
+
   t.test('Async documents', async (t) => {
     const dataset = (async function* () {
       yield {_id: 'a', name: 'Michael'}
