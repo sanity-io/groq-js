@@ -5,6 +5,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.0.4](https://github.com/sanity-io/groq-js/compare/v2.0.3...v2.0.4) (2026-11-30)
+
+### Bug Fixes
+
+- match path() globs by whole segments. ([d2ccb33](https://github.com/sanity-io/groq-js/commit/d2ccb33dae07f229328fcdb3c0183de48fa5b5bb))
+
 ## [2.0.3](https://github.com/sanity-io/groq-js/compare/v2.0.2...v2.0.3) (2026-11-19)
 
 ### Bug Fixes
