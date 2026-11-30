@@ -382,6 +382,13 @@ t.only('no projection', (t) => {
   } satisfies TypeNode)
   t.end()
 })
+
+t.test('String ordering compares Unicode code points', (t) => {
+  const ast = parse('"\u{1f600}" > "\uff3a"')
+  t.same(typeEvaluate(ast, []), {type: 'boolean', value: true})
+  t.end()
+})
+
 t.test('pipe func call', (t) => {
   const query = `*[_type == "author" && defined(optionalObject.subfield)] | order(_createdAt desc)`
   const ast = parse(query)

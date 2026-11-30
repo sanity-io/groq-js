@@ -1,3 +1,4 @@
+import {compareStrings} from '../shared/compareStrings'
 import {getType, type GroqType} from '../shared/values'
 
 const TYPE_ORDER: {[key in GroqType]?: number} = {
@@ -21,9 +22,7 @@ export function partialCompare(a: any, b: any): null | number {
     case 'boolean':
       return a - b
     case 'string':
-      if (a < b) return -1
-      if (a > b) return 1
-      return 0
+      return compareStrings(a, b)
     case 'datetime':
       return a.compareTo(b)
     default:

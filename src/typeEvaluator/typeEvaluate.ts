@@ -1,5 +1,6 @@
 import {createDebug} from 'obug'
 
+import {compareStrings} from '../shared/compareStrings'
 import type {
   AccessAttributeNode,
   AccessElementNode,
@@ -1326,24 +1327,31 @@ function evaluateComparison(
   left: PrimitiveTypeNode,
   right: PrimitiveTypeNode,
 ): boolean | undefined {
-  if (left.value === undefined || right.value === undefined) {
+  let leftValue = left.value
+  let rightValue = right.value
+  if (leftValue === undefined || rightValue === undefined) {
     return undefined
+  }
+  if (opcall !== '==' && typeof leftValue === 'string' && typeof rightValue === 'string') {
+    // Apply the relational operator to the ordering result and zero.
+    leftValue = compareStrings(leftValue, rightValue)
+    rightValue = 0
   }
   switch (opcall) {
     case '==': {
-      return left.value === right.value
+      return leftValue === rightValue
     }
     case '<': {
-      return left.value < right.value
+      return leftValue < rightValue
     }
     case '<=': {
-      return left.value <= right.value
+      return leftValue <= rightValue
     }
     case '>': {
-      return left.value > right.value
+      return leftValue > rightValue
     }
     case '>=': {
-      return left.value >= right.value
+      return leftValue >= rightValue
     }
     default: {
       throw new Error(`unknown comparison operator ${opcall}`)
