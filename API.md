@@ -53,6 +53,9 @@ interface EvaluateOptions {
   // Value used for identity().
   identity?: string
 
+  // Value used for user::attributes().
+  userAttributes?: Record<string, unknown>
+
   // The value returned from before() in Delta-mode
   before?: any
 

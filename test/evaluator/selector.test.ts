@@ -25,7 +25,13 @@ const dataset = {
     nested: [{expr: 0}, {expr: 1}, {expr: 2}],
   },
 }
-const context: Context = {timestamp: new Date(), identity: 'me', before: null, after: null}
+const context: Context = {
+  timestamp: new Date(),
+  identity: 'me',
+  userAttributes: {},
+  before: null,
+  after: null,
+}
 const scope = new Scope({}, fromJS(dataset), fromJS(null), context, null).createHidden(
   fromJS(dataset),
 )

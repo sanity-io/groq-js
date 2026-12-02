@@ -4,6 +4,44 @@ import {evaluate, parse} from '../src/1'
 import {throwsWithMessage} from './testUtils'
 
 t.test('Functions', async (t) => {
+  t.test('user::attributes()', async (t) => {
+    t.test('returns locales from evaluate options', async (t) => {
+      const tree = parse('user::attributes().locales')
+      const value = await evaluate(tree, {userAttributes: {locales: ['en', 'es']}})
+      const data = await value.get()
+      t.same(data, ['en', 'es'])
+    })
+
+    t.test('filters documents by language in locales', async (t) => {
+      const dataset = [
+        {_type: 'book', language: 'en', title: 'English'},
+        {_type: 'book', language: 'fr', title: 'French'},
+        {_type: 'book', language: 'es', title: 'Spanish'},
+      ]
+      const tree = parse('*[_type == "book" && language in user::attributes().locales]')
+      const value = await evaluate(tree, {dataset, userAttributes: {locales: ['en', 'es']}})
+      const data = await value.get()
+      t.same(data, [
+        {_type: 'book', language: 'en', title: 'English'},
+        {_type: 'book', language: 'es', title: 'Spanish'},
+      ])
+    })
+
+    t.test('equality with user::attributes().branch', async (t) => {
+      const tree = parse('branch == user::attributes().branch')
+      const value = await evaluate(tree, {root: {branch: 'oslo'}, userAttributes: {branch: 'oslo'}})
+      const data = await value.get()
+      t.same(data, true)
+    })
+
+    t.test('does not throw when userAttributes is omitted', async (t) => {
+      const tree = parse('language in user::attributes().locales')
+      const value = await evaluate(tree, {root: {language: 'en'}})
+      const data = await value.get()
+      t.same(data, null)
+    })
+  })
+
   t.test('now()', async (t) => {
     t.test('returns iso-8601 timestamp', async (t) => {
       const tree = parse('now()')
