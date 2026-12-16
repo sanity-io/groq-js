@@ -34,6 +34,13 @@ t.test('Functions', async (t) => {
       t.same(data, true)
     })
 
+    t.test('equality matches when both the attribute and the field are missing', async (t) => {
+      const tree = parse('branch == user::attributes().branch')
+      const value = await evaluate(tree, {root: {}})
+      const data = await value.get()
+      t.same(data, true)
+    })
+
     t.test('does not throw when userAttributes is omitted', async (t) => {
       const tree = parse('language in user::attributes().locales')
       const value = await evaluate(tree, {root: {language: 'en'}})
