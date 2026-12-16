@@ -118,7 +118,7 @@ export const namespaceRegistry: NamespaceRegistry = {
   },
 
   user: {
-    attributes: {},
+    attributes: {arity: 0},
   },
 }
 

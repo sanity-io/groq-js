@@ -32,6 +32,9 @@ export interface EvaluateOptions {
   // Value used for identity()
   identity?: string
 
+  // Value used for user::attributes()
+  userAttributes?: Record<string, unknown>
+
   // The value returned from before() in Delta-mode
   before?: any
 
@@ -51,6 +54,7 @@ export interface EvaluateOptions {
 export interface Context {
   timestamp: Date
   identity: string
+  userAttributes: Record<string, unknown>
   before: Value | null
   after: Value | null
   sanity?: {

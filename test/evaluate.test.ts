@@ -298,6 +298,20 @@ t.test('Basic parsing', async (t) => {
     t.same(data, {me: 'bob', nested: 'yes'})
   })
 
+  t.test('Override user::attributes()', async (t) => {
+    const tree = parse('user::attributes()')
+    const value = await evaluate(tree, {userAttributes: {locales: ['en', 'es']}})
+    const data = await value.get()
+    t.same(data, {locales: ['en', 'es']})
+  })
+
+  t.test('user::attributes() defaults to empty object', async (t) => {
+    const tree = parse('user::attributes()')
+    const value = await evaluate(tree)
+    const data = await value.get()
+    t.same(data, {})
+  })
+
   t.test('Override now()', async (t) => {
     const dataset = [{_id: 'yes', time: '2021-05-06T12:14:15Z'}]
     const query = `{"me":now(), "nested": *[dateTime(time) == dateTime(now())][0]._id}`
@@ -401,5 +415,11 @@ t.test('evaluateSync', async (t) => {
     const tree = parse(query)
     const value = evaluateSync(tree)
     t.same(toJS(value), 2)
+  })
+
+  t.test('user::attributes()', async (t) => {
+    const tree = parse('user::attributes()')
+    const value = evaluateSync(tree, {userAttributes: {locales: ['en', 'es']}})
+    t.same(toJS(value), {locales: ['en', 'es']})
   })
 })
