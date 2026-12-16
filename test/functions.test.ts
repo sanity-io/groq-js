@@ -41,6 +41,14 @@ t.test('Functions', async (t) => {
       t.same(data, true)
     })
 
+    t.test('throws when called with arguments', async (t) => {
+      await throwsWithMessage(
+        t,
+        () => parse('user::attributes("branch")'),
+        'Incorrect number of arguments to function attributes(). Expected 0, got 1.',
+      )
+    })
+
     t.test('does not throw when userAttributes is omitted', async (t) => {
       const tree = parse('language in user::attributes().locales')
       const value = await evaluate(tree, {root: {language: 'en'}})
