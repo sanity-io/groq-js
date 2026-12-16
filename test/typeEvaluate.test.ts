@@ -4161,6 +4161,43 @@ t.test('splatting array', (t) => {
   t.end()
 })
 
+t.test('splatting a union of arrays', (t) => {
+  const ast = parse('[...select($flag => [10], [[20]])]')
+  const res = typeEvaluate(ast, [])
+  t.strictSame(res, {
+    type: 'array',
+    of: unionOf({type: 'array', of: {type: 'number', value: 20}}, {type: 'number', value: 10}),
+  })
+  t.end()
+})
+
+t.test('splatting an array or a non-array alongside other elements', (t) => {
+  const ast = parse('[0, ...select($flag => [10], {"unused": 20})]')
+  const res = typeEvaluate(ast, [])
+  t.strictSame(res, {
+    type: 'array',
+    of: unionOf({type: 'number', value: 0}, {type: 'number', value: 10}),
+  })
+  t.end()
+})
+
+t.test('splatting an optional array of dereferenced documents', (t) => {
+  const ast = parse(`*[_type == "post"]{
+    "collaborators": array::compact([...allAuthorOrGhost[]->{_id}])
+  }`)
+  const res = typeEvaluate(ast, schemas)
+  t.strictSame(res, {
+    type: 'array',
+    of: createObject({
+      collaborators: createObjectAttribute({
+        type: 'array',
+        of: createObject({_id: createObjectAttribute({type: 'string'})}),
+      }),
+    }),
+  })
+  t.end()
+})
+
 t.test('dateTime with numerical operation', (t) => {
   const query = `(global::dateTime("2025-03-01T00:00:00Z") + 60) > global::dateTime("2024-03-01T00:00:00Z")`
   const ast = parse(query)

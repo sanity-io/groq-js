@@ -43,6 +43,7 @@ import {
   mapNode,
   nullUnion,
   resolveInline,
+  unionOf,
 } from './typeHelpers'
 import {
   type ArrayTypeNode,
@@ -991,16 +992,15 @@ function handleAccessElementNode(node: AccessElementNode, scope: Scope): TypeNod
 function handleArrayNode(node: ArrayNode, scope: Scope): TypeNode {
   const of: TypeNode[] = []
   for (const el of node.elements) {
-    const node = walk({node: el.value, scope})
-    if (el.isSplat) {
-      // if we are splatting a non-array, we ignore it since it would result in no values
-      if (node.type !== 'array') {
-        continue
-      }
+    const value = walk({node: el.value, scope})
+    if (!el.isSplat) {
+      of.push(value)
+      continue
+    }
 
-      of.push(node.of)
-    } else {
-      of.push(node)
+    const items = mapNode(value, scope, (base) => (base.type === 'array' ? base.of : unionOf()))
+    if (items.type !== 'union' || items.of.length > 0) {
+      of.push(items)
     }
   }
   return {
