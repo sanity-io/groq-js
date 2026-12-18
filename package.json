@@ -34,7 +34,7 @@
     "prepublishOnly": "npm run build",
     "prettify": "prettier --write .",
     "prettify-check": "prettier --check .",
-    "test": "tap --no-timeout --coverage-report=html --no-browser --files=test/**/*.test.*",
+    "test": "tap --no-timeout --files=test/**/*.test.*",
     "test:bundle": "tsx test/bundle.check.ts",
     "test:generate": "./test/generate.sh"
   },
