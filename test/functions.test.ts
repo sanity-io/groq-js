@@ -112,6 +112,46 @@ t.test('Functions', async (t) => {
     })
   })
 
+  t.test('array::unique()', async (t) => {
+    t.test('keeps the first of each value in order', async (t) => {
+      const tree = parse('array::unique([1, 2, 2, "a", 3, 1, "a", true, true])')
+      const value = await evaluate(tree)
+      t.same(await value.get(), [1, 2, 'a', 3, true])
+    })
+
+    t.test('keeps a single null', async (t) => {
+      const tree = parse('array::unique([null, null, "a", null])')
+      const value = await evaluate(tree)
+      t.same(await value.get(), [null, 'a'])
+    })
+
+    t.test('keeps a single null for documents missing the field', async (t) => {
+      const dataset = [
+        {_type: 'post', category: 'news'},
+        {_type: 'post'},
+        {_type: 'post', category: 'tech'},
+        {_type: 'post'},
+      ]
+      const tree = parse('array::unique(*[_type == "post"].category)')
+      const value = await evaluate(tree, {dataset})
+      t.same(await value.get(), ['news', null, 'tech'])
+    })
+
+    t.test('compares datetimes by instant', async (t) => {
+      const tree = parse(
+        'count(array::unique([dateTime("2026-01-01T00:00:00Z"), dateTime("2026-01-01T01:00:00+01:00"), dateTime("2026-01-02T00:00:00Z")]))',
+      )
+      const value = await evaluate(tree)
+      t.equal(await value.get(), 2)
+    })
+
+    t.test('keeps every object and array', async (t) => {
+      const tree = parse('array::unique([{"a": 1}, {"a": 1}, [1], [1]])')
+      const value = await evaluate(tree)
+      t.same(await value.get(), [{a: 1}, {a: 1}, [1], [1]])
+    })
+  })
+
   t.test('score()', async (t) => {
     t.test('returns null when base is not an array', async (t) => {
       const tree = parse('* | score(title match "Red" || title match "Fish")')
