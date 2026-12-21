@@ -907,7 +907,7 @@ function handleFilterNode(node: FilterNode, scope: Scope): TypeNode {
 
   return mapNode(base, scope, (base) => {
     $trace('filter.resolving %O', base)
-    if (base.type === 'null') {
+    if (base.type !== 'array') {
       return base
     }
 

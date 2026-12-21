@@ -1,6 +1,6 @@
 import t from 'tap'
 
-import {evaluate, evaluateSync, parse, toJS} from '../src/1'
+import {evaluate, evaluateSync, parse, toJS, typeEvaluate} from '../src/1'
 import type {ExprNode} from '../src/shared/nodeTypes'
 import {throwsWithMessage} from './testUtils'
 
@@ -33,6 +33,13 @@ t.test('Basic parsing', async (t) => {
       {class: 'red-600', rgb: null},
       {class: 'green-600', rgb: null},
     ])
+  })
+
+  t.test('Filter returns a non-array base unchanged', async (t) => {
+    const tree = parse('false[true]')
+    t.equal(await (await evaluate(tree)).get(), false)
+    t.equal(toJS(evaluateSync(tree)), false)
+    t.same(typeEvaluate(tree, []), {type: 'boolean', value: false})
   })
 
   t.test('In-range', async (t) => {
