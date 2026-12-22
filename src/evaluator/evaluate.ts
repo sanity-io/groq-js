@@ -756,7 +756,7 @@ const EXECUTORS: ExecutorMap = {
           yield innerInner
         }
       } else {
-        yield inner
+        yield null
       }
     },
     {hidden: true},

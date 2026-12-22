@@ -36,10 +36,85 @@ t.test('Basic parsing', async (t) => {
   })
 
   t.test('Filter returns a non-array base unchanged', async (t) => {
-    const tree = parse('false[true]')
-    t.equal(await (await evaluate(tree)).get(), false)
-    t.equal(toJS(evaluateSync(tree)), false)
-    t.same(typeEvaluate(tree, []), {type: 'boolean', value: false})
+    const dataset = [
+      {_id: 'a', name: 'A', role: 'student'},
+      {_id: 'b', name: 'B', role: 'instructor'},
+    ]
+
+    for (const [query, expected, expectedType] of [
+      ['false[true]', false, {type: 'boolean', value: false}],
+      [
+        '({"a": 1})[true]',
+        {a: 1},
+        {
+          type: 'object',
+          attributes: {a: {type: 'objectAttribute', value: {type: 'number', value: 1}}},
+        },
+      ],
+      [
+        '({"a": 1})[true][false]',
+        {a: 1},
+        {
+          type: 'object',
+          attributes: {a: {type: 'objectAttribute', value: {type: 'number', value: 1}}},
+        },
+      ],
+      ['(({"a": 1})[true]).a', 1, {type: 'number', value: 1}],
+      [
+        '(({"a": 1})[true]){a}',
+        {a: 1},
+        {
+          type: 'object',
+          attributes: {a: {type: 'objectAttribute', value: {type: 'number', value: 1}}},
+        },
+      ],
+      ['({"a": 1})[true].a', null, {type: 'null'}],
+      ['({"a": 1})[true]["a"]', null, {type: 'null'}],
+      ['({"a": 1})[true]{a}', null, {type: 'null'}],
+      ['({"a": 1})[true]->', null, {type: 'null'}],
+      ['({"a": 1})[true][0]', null, {type: 'null'}],
+      ['({"a": 1})[true][]', null, {type: 'null'}],
+      ['({"a": {"b": 1}})[true].a.b', null, {type: 'null'}],
+      ['({"a": [1, 2]})[true].a[]', null, {type: 'null'}],
+      ['false[true].a', null, {type: 'null'}],
+      ['[{"a": 1}][true].a', [1], {type: 'array', of: {type: 'number', value: 1}}],
+      ['[{"a": 1}, {"a": 2}].a[true]', [null, null], {type: 'array', of: {type: 'null'}}],
+      [
+        '[{"a": {"x": 1}}, {"a": {"x": 2}}].a[x == 999]',
+        [null, null],
+        {type: 'array', of: {type: 'null'}},
+      ],
+      [
+        '[{"a": [1, 2]}, {"a": "nope"}].a[true]',
+        [1, 2, null],
+        {
+          type: 'array',
+          of: {
+            type: 'union',
+            of: [{type: 'number', value: 1}, {type: 'number', value: 2}, {type: 'null'}],
+          },
+        },
+      ],
+    ] as const) {
+      t.test(query, async (tt) => {
+        const tree = parse(query)
+        tt.same(await (await evaluate(tree, {dataset})).get(), expected)
+        tt.same(toJS(evaluateSync(tree, {dataset})), expected)
+        tt.same(typeEvaluate(tree, []), expectedType)
+      })
+    }
+
+    t.test('dereference after grouped non-array filter', async (tt) => {
+      const tree = parse('(({"_ref": "a"})[true])->')
+      tt.same(await (await evaluate(tree, {dataset})).get(), dataset[0])
+      tt.same(toJS(evaluateSync(tree, {dataset})), dataset[0])
+    })
+
+    t.test('flatMap appends null when filtered dereference returns an object', async (tt) => {
+      const tree = parse('[{"_ref": "a"}, {"_ref": "b"}][]->[role == "instructor"]')
+      tt.same(await (await evaluate(tree, {dataset})).get(), [null, null])
+      tt.same(toJS(evaluateSync(tree, {dataset})), [null, null])
+    })
   })
 
   t.test('In-range', async (t) => {

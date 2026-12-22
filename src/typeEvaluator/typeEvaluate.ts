@@ -851,7 +851,11 @@ function handleFlatMap(node: FlatMapNode, scope: Scope): TypeNode {
           return inner
         }
 
-        return {type: 'array', of: inner}
+        if (inner.type === 'unknown') {
+          return {type: 'array', of: inner}
+        }
+
+        return {type: 'array', of: {type: 'null'}}
       },
       (nodes) => {
         const inner: TypeNode[] = []

@@ -364,6 +364,13 @@ t.test('FlatMap expr', async (t) => {
   })
 })
 
+t.test('Filter', async (t) => {
+  subtestUnary({
+    t,
+    build: (param) => ({type: 'Filter', base: param, expr: {type: 'Value', value: true}}),
+  })
+})
+
 t.test('Map', async (t) => {
   subtestUnary({
     t,
