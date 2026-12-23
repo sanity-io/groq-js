@@ -160,13 +160,13 @@ export function arrayReducerExecutor<N = ExprNode, State = unknown>(
 export function arrayExecutor<N = ExprNode, S = undefined>(
   map: (node: N) => {array: ExprNode; inner?: ExprNode; state?: S},
   reduce: (node: N, item: unknown, inner: unknown, state?: S) => Iterable<unknown>,
-  {hidden = false}: {hidden?: boolean} = {},
+  {hidden = false, preserveNonArray = false}: {hidden?: boolean; preserveNonArray?: boolean} = {},
 ): Executor<N> {
   return {
     executeSync(node, scope) {
       const mapping = map(node)
       const arr = executeSync(mapping.array, scope)
-      if (arr.type !== 'array') return NULL_VALUE
+      if (arr.type !== 'array') return preserveNonArray ? arr : NULL_VALUE
       const result: unknown[] = []
       for (const item of arr.data) {
         let inner: unknown
@@ -186,7 +186,7 @@ export function arrayExecutor<N = ExprNode, S = undefined>(
     async executeAsync(node, scope) {
       const mapping = map(node)
       const arr = await executeAsync(mapping.array, scope)
-      if (!arr.isArray()) return NULL_VALUE
+      if (!arr.isArray()) return preserveNonArray ? arr : NULL_VALUE
 
       return new StreamValue(async function* () {
         for await (const item of arr) {
@@ -329,6 +329,7 @@ const EXECUTORS: ExecutorMap = {
     function* (_, elem, inner) {
       if (inner === true) yield elem
     },
+    {preserveNonArray: true},
   ),
 
   Projection: {
@@ -755,7 +756,7 @@ const EXECUTORS: ExecutorMap = {
           yield innerInner
         }
       } else {
-        yield inner
+        yield null
       }
     },
     {hidden: true},

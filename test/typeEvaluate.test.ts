@@ -4263,6 +4263,67 @@ t.test('custom functions', (t) => {
   t.end()
 })
 
+t.test('filter on non-array and union bases', (t) => {
+  const mixedSchema: Schema = [
+    {
+      type: 'document',
+      name: 'mixed',
+      attributes: {
+        _type: createObjectAttribute({type: 'string', value: 'mixed'}),
+        items: createObjectAttribute(
+          unionOf(
+            {
+              type: 'array',
+              of: createObject({a: createObjectAttribute({type: 'number'})}),
+            },
+            createObject({a: createObjectAttribute({type: 'string'})}),
+          ),
+        ),
+        scalar: createObjectAttribute({type: 'string'}),
+      },
+    },
+  ]
+
+  // Standalone filter preserves non-array union members
+  t.strictSame(
+    typeEvaluate(parse('*[_type == "mixed"][0].items[true]'), mixedSchema),
+    unionOf(
+      {
+        type: 'array',
+        of: createObject({a: createObjectAttribute({type: 'number'})}),
+      },
+      createObject({a: createObjectAttribute({type: 'string'})}),
+      {type: 'null'},
+    ),
+  )
+
+  // Plain traversal after filter compiles to Map, which yields null for non-arrays
+  t.strictSame(
+    typeEvaluate(parse('*[_type == "mixed"][0].items[true].a'), mixedSchema),
+    nullUnion({type: 'array', of: {type: 'number'}}),
+  )
+
+  // Parentheses end the array traversal, so .a applies to the preserved object member
+  t.strictSame(
+    typeEvaluate(parse('(*[_type == "mixed"][0].items[true]).a'), mixedSchema),
+    unionOf({type: 'null'}, {type: 'string'}),
+  )
+
+  // FlatMap over a filtered non-array field yields null elements
+  t.strictSame(typeEvaluate(parse('*[_type == "mixed"].scalar[true]'), mixedSchema), {
+    type: 'array',
+    of: {type: 'null'},
+  })
+
+  // FlatMap over a filtered union of array | object flattens array and yields null for object
+  t.strictSame(typeEvaluate(parse('*[_type == "mixed"].items[true]'), mixedSchema), {
+    type: 'array',
+    of: nullUnion(createObject({a: createObjectAttribute({type: 'number'})})),
+  })
+
+  t.end()
+})
+
 function findSchemaType(name: string): TypeNode {
   const type = schemas.find((s) => s.name === name)
   if (!type) {
