@@ -87,12 +87,16 @@ export function handleFuncCallNode(node: FuncCallNode, scope: Scope): TypeNode {
 
       return mapNode(arg1, scope, (arg1) =>
         mapNode(arg2, scope, (arg2) => {
-          if (arg1.type !== 'array') {
+          if (arg1.type !== 'array' && arg1.type !== 'unknown') {
             return {type: 'null'}
           }
 
-          if (arg2.type !== 'array') {
+          if (arg2.type !== 'array' && arg2.type !== 'unknown') {
             return {type: 'null'}
+          }
+
+          if (arg1.type === 'unknown' || arg2.type === 'unknown') {
+            return nullUnion({type: 'boolean'})
           }
 
           return {type: 'boolean'}
@@ -216,7 +220,7 @@ export function handleFuncCallNode(node: FuncCallNode, scope: Scope): TypeNode {
 
       return mapNode(arg, scope, (arg) => {
         if (arg.type === 'unknown') {
-          return nullUnion({type: 'string'})
+          return nullUnion({type: 'number'})
         }
 
         if (arg.type === 'array') {

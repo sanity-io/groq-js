@@ -2391,6 +2391,22 @@ t.test('opcall: not group', (t) => {
   t.end()
 })
 
+t.test('array functions with query parameters', (t) => {
+  const queries: [string, TypeNode][] = [
+    [`count($ids)`, nullUnion({type: 'number'})],
+    [`count($ids) > 0`, nullUnion({type: 'boolean', value: undefined})],
+    [`array::intersects($ids, ["one"])`, nullUnion({type: 'boolean'})],
+    [`array::intersects(["one"], $ids)`, nullUnion({type: 'boolean'})],
+    [`array::intersects($ids, $favorites)`, nullUnion({type: 'boolean'})],
+    [`array::intersects($ids, "one")`, {type: 'null'}],
+    [`array::intersects(false, $ids)`, {type: 'null'}],
+  ]
+  for (const [query, result] of queries) {
+    t.strictSame(typeEvaluate(parse(query), []), result, query)
+  }
+  t.end()
+})
+
 t.test('function: count', (t) => {
   const query = `*[_type == "post"] {
     "name": count(name),
