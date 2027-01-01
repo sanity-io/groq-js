@@ -795,6 +795,7 @@ function scopeFromOptions(options: EvaluateOptions): Scope {
     {
       timestamp: options.timestamp || new Date(),
       identity: options.identity === undefined ? 'me' : options.identity,
+      userAttributes: options.userAttributes === undefined ? {} : options.userAttributes,
       sanity: options.sanity,
       after: options.after ? fromJS(options.after) : null,
       before: options.before ? fromJS(options.before) : null,
