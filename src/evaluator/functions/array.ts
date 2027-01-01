@@ -1,4 +1,12 @@
-import {FALSE_VALUE, fromJS, fromString, getType, NULL_VALUE, TRUE_VALUE} from '../../shared/values'
+import {
+  type DateTime,
+  FALSE_VALUE,
+  fromJS,
+  fromString,
+  getType,
+  NULL_VALUE,
+  TRUE_VALUE,
+} from '../../shared/values'
 import {isEqual} from '../equality'
 import {arrayExecutor, mappedExecutor} from '../evaluate'
 import type {FunctionSet} from '.'
@@ -44,18 +52,27 @@ array['compact'] = arrayExecutor(
 )
 
 array['unique'] = arrayExecutor(
-  (args) => ({array: args[0]!, state: new Set()}),
+  (args) => ({array: args[0]!, state: {values: new Set<unknown>(), times: new Set<number>()}}),
   function* (_node, iter, _inner, added) {
     switch (getType(iter)) {
+      case 'null':
       case 'number':
       case 'string':
       case 'boolean':
-      case 'datetime':
-        if (!added!.has(iter)) {
-          added!.add(iter)
+        if (!added!.values.has(iter)) {
+          added!.values.add(iter)
           yield iter
         }
         break
+      case 'datetime': {
+        // A DateTime is an object, so a Set would compare references. Compare the instant instead.
+        const time = (iter as DateTime).date.getTime()
+        if (!added!.times.has(time)) {
+          added!.times.add(time)
+          yield iter
+        }
+        break
+      }
       default:
         yield iter
     }
