@@ -851,7 +851,11 @@ function handleFlatMap(node: FlatMapNode, scope: Scope): TypeNode {
           return inner
         }
 
-        return {type: 'array', of: inner}
+        if (inner.type === 'unknown') {
+          return {type: 'array', of: inner}
+        }
+
+        return {type: 'array', of: {type: 'null'}}
       },
       (nodes) => {
         const inner: TypeNode[] = []
@@ -907,7 +911,7 @@ function handleFilterNode(node: FilterNode, scope: Scope): TypeNode {
 
   return mapNode(base, scope, (base) => {
     $trace('filter.resolving %O', base)
-    if (base.type === 'null') {
+    if (base.type !== 'array') {
       return base
     }
 
