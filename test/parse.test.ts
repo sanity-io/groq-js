@@ -86,6 +86,42 @@ t.test('Error reporting', async (t) => {
       t.same(error.message, 'Syntax error in GROQ query at position 18: Unexpected end of query')
     }
   })
+
+  t.test('reports error position inside nested projections (#286)', async (t) => {
+    t.plan(6)
+    const query = `*[_type == "article"]{\n  body{\n    _key,\n    not: valid here\n  }\n}`
+    try {
+      parse(query)
+    } catch (error: unknown) {
+      if (!(error instanceof GroqSyntaxError)) throw error
+      t.same(error.line, 4)
+      t.ok(error.position >= query.indexOf('not:'), 'position should point to the invalid line')
+    }
+
+    const deeplyNested = `*[_type == "article"]{\n  outer{\n    body{\n      _key,\n      not: valid here\n    }\n  }\n}`
+    try {
+      parse(deeplyNested)
+    } catch (error: unknown) {
+      if (!(error instanceof GroqSyntaxError)) throw error
+      t.same(error.line, 5)
+      t.ok(
+        error.position >= deeplyNested.indexOf('not:'),
+        'position should point to the deepest invalid line',
+      )
+    }
+
+    const inFilter = `*[\n  body{\n    _key,\n    not: valid here\n  }\n]`
+    try {
+      parse(inFilter)
+    } catch (error: unknown) {
+      if (!(error instanceof GroqSyntaxError)) throw error
+      t.same(error.line, 4)
+      t.ok(
+        error.position >= inFilter.indexOf('not:'),
+        'position should point to the invalid line inside filter projection',
+      )
+    }
+  })
 })
 
 t.test('Expression parsing', async (t) => {
