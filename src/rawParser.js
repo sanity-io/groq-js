@@ -547,7 +547,11 @@ function parseGroupOrTuple(str, pos) {
         pos = skipWS(str, pos + 1)
       }
       if (str[pos] !== ')')
-        return {type: 'error', message: 'Expected ")" after tuple expression', position: pos}
+        return {
+          type: 'error',
+          message: 'Expected ")" after tuple expression',
+          position: rhs.failPosition > pos ? rhs.failPosition : pos,
+        }
       pos++
       marks.push({name: 'tuple_end', position: pos})
       break
@@ -558,7 +562,11 @@ function parseGroupOrTuple(str, pos) {
       break
     }
     default:
-      return {type: 'error', message: `Unexpected character "${str[pos]}"`, position: pos}
+      return {
+        type: 'error',
+        message: `Unexpected character "${str[pos]}"`,
+        position: rhs.failPosition > pos ? rhs.failPosition : pos,
+      }
   }
 
   return {type: 'success', marks, position: pos}
@@ -645,7 +653,11 @@ function parseTraversal(str, pos) {
         if (rhs.type === 'error') return rhs
         pos = skipWS(str, rhs.position)
         if (str[pos] !== ']')
-          return {type: 'error', message: 'Expected "]" after array expression', position: pos}
+          return {
+            type: 'error',
+            message: 'Expected "]" after array expression',
+            position: rhs.failPosition > pos ? rhs.failPosition : pos,
+          }
 
         return {
           type: 'success',
@@ -658,7 +670,11 @@ function parseTraversal(str, pos) {
       }
 
       if (str[pos] !== ']')
-        return {type: 'error', message: 'Expected "]" after array expression', position: pos}
+        return {
+          type: 'error',
+          message: 'Expected "]" after array expression',
+          position: result.failPosition > pos ? result.failPosition : pos,
+        }
 
       return {
         type: 'success',
@@ -711,6 +727,7 @@ function parseFuncCall(str, startPos, pos) {
   }
 
   let lastPos = pos
+  let lastFailPosition = 0
 
   if (str[pos] !== ')') {
     while (true) {
@@ -718,6 +735,7 @@ function parseFuncCall(str, startPos, pos) {
       if (result.type === 'error') return result
       marks = marks.concat(result.marks)
       lastPos = result.position
+      lastFailPosition = result.failPosition || 0
       pos = skipWS(str, result.position)
 
       if (str[pos] !== ',') break
@@ -728,7 +746,11 @@ function parseFuncCall(str, startPos, pos) {
   }
 
   if (str[pos] !== ')') {
-    return {type: 'error', message: 'Expected ")" after function arguments', position: pos}
+    return {
+      type: 'error',
+      message: 'Expected ")" after function arguments',
+      position: lastFailPosition > pos ? lastFailPosition : pos,
+    }
   }
 
   // NOTE: a bit arbitrary the func_args_end points comes before the whitespace.
@@ -744,6 +766,7 @@ function parseFuncCall(str, startPos, pos) {
 function parseObject(str, pos) {
   let marks = [{name: 'object', position: pos}]
   pos = skipWS(str, pos + 1)
+  let lastFailPosition = 0
 
   loop: while (str[pos] !== '}') {
     let pairPos = pos
@@ -756,8 +779,10 @@ function parseObject(str, pos) {
         marks.push({name: 'object_splat', position: pairPos})
         marks = marks.concat(expr.marks)
         pos = expr.position
+        lastFailPosition = expr.failPosition || 0
       } else {
         marks.push({name: 'object_splat_this', position: pairPos})
+        lastFailPosition = 0
       }
     } else {
       let expr = parseExpr(str, pos, 0)
@@ -769,9 +794,11 @@ function parseObject(str, pos) {
         marks.push({name: 'object_pair', position: pairPos})
         marks = marks.concat(expr.marks, value.marks)
         pos = value.position
+        lastFailPosition = value.failPosition || 0
       } else {
         marks = marks.concat({name: 'object_expr', position: pos}, expr.marks)
         pos = expr.position
+        lastFailPosition = expr.failPosition || 0
       }
     }
     pos = skipWS(str, pos)
@@ -780,7 +807,11 @@ function parseObject(str, pos) {
   }
 
   if (str[pos] !== '}') {
-    return {type: 'error', message: 'Expected "}" after object', position: pos}
+    return {
+      type: 'error',
+      message: 'Expected "}" after object',
+      position: lastFailPosition > pos ? lastFailPosition : pos,
+    }
   }
 
   pos++
